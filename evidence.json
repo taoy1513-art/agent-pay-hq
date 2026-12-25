@@ -1,0 +1,67 @@
+{
+  "network": "stellar-testnet",
+  "horizon": "https://horizon-testnet.stellar.org",
+  "generatedAt": "2026-12-25T07:07:34.258Z",
+  "note": "Throwaway testnet wallets; secret keys were held in memory only and discarded.",
+  "task": "Research the market, build a landing page app, and report the budget",
+  "treasury": "GBUQRFS6YNS5COLMIH7QJ4CEGHFXWO3UXVQXDL27BPYDPV3QXOMHM76I",
+  "agents": [
+    {
+      "id": "scout",
+      "name": "Scout",
+      "publicKey": "GAY5WNEIU6I23X2KKMT226SCXQWQYUH3BFL3SR5VECSV4BPWFQ66XHPP",
+      "paidXlm": "25.2631578"
+    },
+    {
+      "id": "forge",
+      "name": "Forge",
+      "publicKey": "GBHFBWZICU6WHDKQXMOR6YE3Y2H44UTGHJE43VGP5Y32W7UD5N5S6VY5",
+      "paidXlm": "25.2631578"
+    },
+    {
+      "id": "pixel",
+      "name": "Pixel",
+      "publicKey": "GDSC7R4BX3GJMW5WS3RVMUG36FAWVWTJCDFMV3MYOKQUQTZ7TGTJ4C46",
+      "paidXlm": "25.2631578"
+    },
+    {
+      "id": "ledger",
+      "name": "Ledger",
+      "publicKey": "GAVPHVIWXND33AMPSON7FBYI7JBI6IK4VUOM5UDEFO6B7S6TWSZAU2ZI",
+      "paidXlm": "25.2631578"
+    },
+    {
+      "id": "captain",
+      "name": "Captain",
+      "publicKey": "GDTW7V2TWXQZ64PATJZWYMULGJNXWZR44ZVCMBQBAB4ZVFXW3FDTDTJR",
+      "paidXlm": "12.6315789"
+    },
+    {
+      "id": "shield",
+      "name": "Shield",
+      "publicKey": "GC3A7MOK7OYYWIQRVUYZ6UIXUFJWWOLYDZKJODY7M6WX3GCN6UWTNUYJ",
+      "paidXlm": "6.3157899"
+    }
+  ],
+  "transactions": [
+    {
+      "kind": "atomic-multi-op-payroll",
+      "hash": "8a6ed2f98bef55d0de92ebe46b6de10a25f762f6c70ffc6930e5897b671b3f5e",
+      "ledger": 6431757,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8a6ed2f98bef55d0de92ebe46b6de10a25f762f6c70ffc6930e5897b671b3f5e"
+    },
+    {
+      "kind": "create-claimable-balance-escrow",
+      "hash": "33b3a4cef26e9bca9bf50363ea9a3abcd330908a18364f087c919a393c12b68a",
+      "ledger": 6431758,
+      "balanceId": "0000000024029b167564775f2090c09ecc26255ce4955963256a587a6ad5a4144a188c3a",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/33b3a4cef26e9bca9bf50363ea9a3abcd330908a18364f087c919a393c12b68a"
+    },
+    {
+      "kind": "claim-claimable-balance",
+      "hash": "1d7379a04da04488625bb0646e1c865c88574eea42b37594dbf50e42843b69c4",
+      "ledger": 6431759,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1d7379a04da04488625bb0646e1c865c88574eea42b37594dbf50e42843b69c4"
+    }
+  ]
+}
