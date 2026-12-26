@@ -1,0 +1,67 @@
+{
+  "network": "stellar-testnet",
+  "horizon": "https://horizon-testnet.stellar.org",
+  "generatedAt": "2026-12-26T02:44:31.029Z",
+  "note": "Fresh testnet wallets; keys held only in memory and discarded.",
+  "task": "Research the market, build a landing page app, and report the budget",
+  "treasury": "GDMMZHOYRGJIDSKNTUXWO55M3UHFQ4TYXRYJI5JRUAYF5ZYB2K2RIBWA",
+  "agents": [
+    {
+      "id": "scout",
+      "name": "Scout",
+      "publicKey": "GCVILRL7MRIE6EKT2H3Q6W2KKCFR2Q76UF66K2MXEFEGHTKEUI5TKSPT",
+      "paidXlm": "25.2631578"
+    },
+    {
+      "id": "forge",
+      "name": "Forge",
+      "publicKey": "GCWCUEL7TAQCWVQLOV3LQSKXO5MHPJYTPQH35DTVZ3N4YNPKDLHID3RZ",
+      "paidXlm": "25.2631578"
+    },
+    {
+      "id": "pixel",
+      "name": "Pixel",
+      "publicKey": "GCJL57SIOC44NH4JOS63E3DVCVV4JFCZGTVOZVTYMKWM3YN6F4MDQM6P",
+      "paidXlm": "25.2631578"
+    },
+    {
+      "id": "ledger",
+      "name": "Ledger",
+      "publicKey": "GDOVJCMCCGCU2D4WAEPRMMMCQDB22XC6G3UMZKFVNZ5F5NBLK3OIFJNG",
+      "paidXlm": "25.2631578"
+    },
+    {
+      "id": "captain",
+      "name": "Captain",
+      "publicKey": "GAWVEXNSMEH2SWXZYOVJKNFVKW5RIQNVV7WOO6D4IHIAQ3XG2HTGNL2R",
+      "paidXlm": "12.6315789"
+    },
+    {
+      "id": "shield",
+      "name": "Shield",
+      "publicKey": "GA5Z7DKCT724EHVP4AZYWWM57DTPUE3OUSSRHH5GZVHHVMU4W5GBUHI5",
+      "paidXlm": "6.3157899"
+    }
+  ],
+  "transactions": [
+    {
+      "kind": "atomic-multi-op-payroll",
+      "hash": "3ccde5387042836aa077b52a887be43439aeb5817466c6336ac3efeb887e5408",
+      "ledger": 6445878,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3ccde5387042836aa077b52a887be43439aeb5817466c6336ac3efeb887e5408"
+    },
+    {
+      "kind": "create-claimable-balance-escrow",
+      "hash": "04b7fe5fa92815ef2aa472248aa85c48714a59eaff44483662e6f2f119810732",
+      "ledger": 6445879,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/04b7fe5fa92815ef2aa472248aa85c48714a59eaff44483662e6f2f119810732",
+      "balanceId": "00000000d2552ae878057c0dd978242652597d4bc60c72e327eea56c083c34c4eab979e9"
+    },
+    {
+      "kind": "claim-claimable-balance",
+      "hash": "d7914c7f13343ea9be5e2ff70a9417ceca8cbf99d419501cfcc2941475e852fa",
+      "ledger": 6445882,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d7914c7f13343ea9be5e2ff70a9417ceca8cbf99d419501cfcc2941475e852fa"
+    }
+  ]
+}

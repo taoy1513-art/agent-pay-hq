@@ -1,1 +1,16 @@
-{"dependencies":{"@stellar/stellar-sdk":"13.3.0"},"description":"Multi-agent headquarters that pays its agents on Stellar testnet — atomic multi-op payroll + claimable-balance escrow, zero backend.","license":"MIT","name":"agent-pay-hq","private":true,"scripts":{"demo":"node scripts/demo-tx.mjs","start":"python3 -m http.server 8000","test":"node test.mjs"},"type":"module","version":"1.0.0"}
+{
+  "dependencies": {
+    "@stellar/stellar-sdk": "13.3.0"
+  },
+  "description": "Multi-agent headquarters that pays its agents on Stellar testnet \u2014 atomic multi-op payroll + claimable-balance escrow, zero backend.",
+  "license": "MIT",
+  "name": "agent-pay-hq",
+  "private": true,
+  "scripts": {
+    "demo": "node scripts/demo-tx.mjs",
+    "start": "python3 -m http.server 8000",
+    "test": "node test.mjs && node test-ui.mjs"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}

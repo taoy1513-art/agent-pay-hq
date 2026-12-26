@@ -40,18 +40,20 @@ export function routeTask(task) {
 /** Split a budget across routed agents, proportional to score, exact to the stroop. */
 export function splitBudget(routed, budgetXlm) {
   const budget = Number(budgetXlm);
-  if (!routed.length || !(budget > 0)) return [];
+  const units = Math.round(budget * 1e7);
+  if (!routed.length || !Number.isSafeInteger(units) || units < routed.length || budget > MAX_PAYROLL_XLM || Math.abs(budget * 1e7 - units) > 1e-5) return [];
   const totalScore = routed.reduce((s, a) => s + a.score, 0);
   let assigned = 0;
   return routed.map((a, i) => {
     let amount;
     if (i === routed.length - 1) {
-      amount = Math.round((budget - assigned) * 1e7) / 1e7; // last agent absorbs rounding
+      amount = units - assigned; // last agent absorbs rounding
     } else {
-      amount = Math.floor((budget * a.score / totalScore) * 1e7) / 1e7;
+      amount = Math.max(1, Math.floor(units * a.score / totalScore));
+      amount = Math.min(amount, units - assigned - (routed.length - i - 1));
       assigned += amount;
     }
-    return { ...a, amount: amount.toFixed(7) };
+    return { ...a, amount: (amount / 1e7).toFixed(7) };
   }).filter((a) => Number(a.amount) >= MIN_PAYMENT_XLM);
 }
 
@@ -59,11 +61,12 @@ export function splitBudget(routed, budgetXlm) {
 export function validatePayroll(plan, budgetXlm, treasuryBalanceXlm) {
   const problems = [];
   const budget = Number(budgetXlm);
-  if (!plan.length) problems.push("No agents routed — describe the task first.");
-  if (!(budget > 0)) problems.push("Budget must be greater than 0 XLM.");
+  if (!plan.length) problems.push("No valid split — check task, budget precision and amount per agent.");
+  if (!Number.isFinite(budget) || !(budget > 0)) problems.push("Budget must be greater than 0 XLM.");
   if (budget > MAX_PAYROLL_XLM) problems.push(`Budget exceeds the ${MAX_PAYROLL_XLM} XLM demo guardrail.`);
-  const total = plan.reduce((s, a) => s + Number(a.amount), 0);
-  if (plan.length && Math.abs(total - budget) > 0.000001) problems.push("Split does not add up to the budget.");
+  const units = Math.round(budget * 1e7);
+  const total = plan.reduce((s, a) => s + Math.round(Number(a.amount) * 1e7), 0);
+  if (plan.length && (total !== units || Math.abs(budget * 1e7 - units) > 1e-5)) problems.push("Split does not add up to the budget.");
   if (treasuryBalanceXlm != null && budget > Number(treasuryBalanceXlm) - 1) {
     problems.push("Treasury balance too low (keep ≥1 XLM reserve for fees/base reserve).");
   }

@@ -8,6 +8,11 @@ const audit = [];
 let treasury = null;          // { keypair, balance }
 let wallets = new Map();      // agentId -> { keypair, balance }
 let plan = [];
+let busy = false;
+let lastPaid = null;
+let uncertain = false;
+function signature() { return JSON.stringify([$("task").value, $("budget").value]); }
+function lock(value) { busy = value; for (const id of ["task", "budget", "planBtn", "refreshBtn"]) $(id).disabled = value; if (value) for (const id of ["payBtn", "escrowBtn", "claimBtn"]) $(id).disabled = true; }
 let escrow = null;            // { balanceId, agentId, amount }
 
 function log(msg) {
@@ -51,6 +56,7 @@ function renderWallets() {
 $("createBtn").onclick = async () => {
   try {
     $("createBtn").disabled = true;
+    lock(true);
     const S = sdk();
     treasury = { keypair: S.Keypair.random(), balance: null };
     wallets = new Map(AGENTS.map((a) => [a.id, { keypair: S.Keypair.random(), balance: null }]));
@@ -62,26 +68,30 @@ $("createBtn").onclick = async () => {
     await refreshBalances();
     $("refreshBtn").disabled = false;
     log(`Treasury balance: ${treasury.balance} testnet XLM.`);
+    lock(false);
     makePlan();
-  } catch (e) { log(`ERROR: ${e.message}`); $("createBtn").disabled = false; }
+  } catch (e) { treasury = null; wallets.clear(); lock(false); $("refreshBtn").disabled = true; makePlan(); log(`ERROR: ${e.message}`); $("createBtn").disabled = false; }
 };
-$("refreshBtn").onclick = () => refreshBalances().then(() => log("Balances re-read from Horizon.")).catch((e) => log(`ERROR: ${e.message}`));
+$("refreshBtn").onclick = async () => { if (busy) return; lock(true); try { await refreshBalances(); log("Balances re-read from Horizon."); } catch (e) { log(`ERROR: ${e.message}`); } finally { lock(false); makePlan(); } };
 
 function makePlan() {
   const task = $("task").value, budget = $("budget").value;
   plan = splitBudget(routeTask(task), budget);
   const problems = validatePayroll(plan, budget, treasury?.balance);
   $("plan").innerHTML = `<table><tr><th>Agent</th><th>Why</th><th>Share</th></tr>
-    ${plan.map((a) => `<tr><td>${a.emoji} ${a.name}</td><td class="mut">${esc(a.role)} · score ${a.score}</td><td>${Number(a.amount).toFixed(2)} XLM</td></tr>`).join("")}
+    ${plan.map((a) => `<tr><td>${a.emoji} ${a.name}</td><td class="mut">${esc(a.role)} · score ${a.score}</td><td>${a.amount} XLM</td></tr>`).join("")}
     </table>` + (problems.length
       ? `<p class="bad">🛡️ Shield blocks this payroll: ${problems.map(esc).join(" ")}</p>`
       : `<p class="ok">🛡️ Shield: budget, split and treasury reserve check out.</p>`);
-  $("payBtn").disabled = !(treasury && !problems.length);
-  $("escrowBtn").disabled = !(treasury && plan.length);
-  log(`Routed "${task.slice(0, 60)}" → ${plan.map((a) => `${a.name} ${Number(a.amount).toFixed(2)}`).join(", ")} XLM.`);
+  $("payBtn").disabled = busy || uncertain || !(treasury && !problems.length && signature() !== lastPaid);
+  $("escrowBtn").disabled = busy || uncertain || !(treasury && !problems.length && !escrow && Number(treasury.balance) >= 27);
+  $("claimBtn").disabled = busy || uncertain || !escrow?.balanceId;
+  log(`Routed "${task.slice(0, 60)}" → ${plan.map((a) => `${a.name} ${a.amount}`).join(", ")} XLM.`);
   return problems;
 }
 $("planBtn").onclick = makePlan;
+$("task").addEventListener("input", makePlan);
+$("budget").addEventListener("input", makePlan);
 
 async function submit(builderOps, memo, signer) {
   const S = sdk();
@@ -90,12 +100,22 @@ async function submit(builderOps, memo, signer) {
   for (const op of builderOps) tx = tx.addOperation(op);
   tx = tx.addMemo(S.Memo.text(memo)).setTimeout(120).build();
   tx.sign(signer);
-  return server().submitTransaction(tx);
+  // Record the hash before broadcasting. On uncertain network failure do not resubmit.
+  const hash = tx.hash().toString("hex");
+  $("verifyHash").value = hash;
+  log(`Signed testnet transaction ${hash}; verify this hash before retrying.`);
+  uncertain = true;
+  const result = await server().submitTransaction(tx);
+  uncertain = false;
+  return result;
 }
 
 $("payBtn").onclick = async () => {
   try {
-    $("payBtn").disabled = true;
+    if (busy || uncertain || signature() === lastPaid || makePlan().length || !treasury) return;
+    lock(true);
+    await refreshBalances();
+    if (makePlan().length) throw new Error("Shield blocked payroll after fresh balance check.");
     const S = sdk();
     const memo = jobMemo($("task").value);
     log(`Submitting atomic payroll (${plan.length} payment ops, memo "${memo}")…`);
@@ -103,6 +123,7 @@ $("payBtn").onclick = async () => {
       destination: wallets.get(a.id).keypair.publicKey(),
       asset: S.Asset.native(), amount: a.amount,
     })), memo, treasury.keypair);
+    lastPaid = signature();
     $("payResult").innerHTML = `<p class="ok">✅ Payroll confirmed in ledger ${res.ledger}.</p>
       <p class="mono">tx: ${esc(res.hash)}<br>
       <a href="${explorerTx(res.hash)}" target="_blank" rel="noopener">StellarExpert (testnet)</a> ·
@@ -112,13 +133,16 @@ $("payBtn").onclick = async () => {
     await refreshBalances();
   } catch (e) {
     const detail = e?.response?.data?.extras?.result_codes ? JSON.stringify(e.response.data.extras.result_codes) : e.message;
-    log(`ERROR: payroll failed — ${detail}`); $("payBtn").disabled = false;
-  }
+    log(`ERROR: payroll failed — ${detail}${uncertain ? " — result uncertain; verify signed transaction before any retry." : ""}`);
+  } finally { lock(false); makePlan(); }
 };
 
 $("escrowBtn").onclick = async () => {
   try {
-    $("escrowBtn").disabled = true;
+    if (busy || uncertain || escrow || makePlan().length || !treasury) return;
+    lock(true);
+    await refreshBalances();
+    if (makePlan().length || Number(treasury.balance) < 27) throw new Error("Shield blocked milestone: reserve too low.");
     const S = sdk();
     const lead = plan[0];
     const amount = "25.0000000";
@@ -126,21 +150,23 @@ $("escrowBtn").onclick = async () => {
       asset: S.Asset.native(), amount,
       claimants: [new S.Claimant(wallets.get(lead.id).keypair.publicKey(), S.Claimant.predicateUnconditional())],
     })], jobMemo("escrow " + $("task").value), treasury.keypair);
+    escrow = { balanceId: null, agentId: lead.id, amount };
     const fx = await (await fetch(`${HORIZON}/transactions/${res.hash}/effects`)).json();
     const balanceId = fx._embedded.records.find((r) => r.type === "claimable_balance_created")?.balance_id;
-    if (!balanceId) throw new Error("Escrow created but balance_id not found in Horizon effects.");
+    if (!balanceId) throw new Error("Escrow created but balance_id not found in Horizon effects. Verify the transaction hash; do not recreate.");
     escrow = { balanceId, agentId: lead.id, amount };
     $("claimBtn").disabled = false;
     $("payResult").innerHTML = `<p class="ok">🔒 Escrowed 25 XLM for ${esc(lead.name)} as a claimable balance.</p>
       <p class="mono">balance_id: ${esc(balanceId)}<br>tx: <a href="${explorerTx(res.hash)}" target="_blank" rel="noopener">${esc(res.hash)}</a></p>`;
     log(`Escrow tx ${res.hash}; balance_id ${balanceId.slice(0, 16)}… for ${lead.name}.`);
     await refreshBalances();
-  } catch (e) { log(`ERROR: escrow failed — ${e.message}`); $("escrowBtn").disabled = false; }
+  } catch (e) { log(`ERROR: escrow failed — ${e.message}`); } finally { lock(false); makePlan(); }
 };
 
 $("claimBtn").onclick = async () => {
   try {
-    $("claimBtn").disabled = true;
+    if (busy || uncertain || !escrow?.balanceId) return;
+    lock(true);
     const S = sdk();
     const leadWallet = wallets.get(escrow.agentId);
     const res = await submit([S.Operation.claimClaimableBalance({ balanceId: escrow.balanceId })],
@@ -150,7 +176,7 @@ $("claimBtn").onclick = async () => {
     log(`Claim tx ${res.hash} confirmed.`);
     escrow = null;
     await refreshBalances();
-  } catch (e) { log(`ERROR: claim failed — ${e.message}`); $("claimBtn").disabled = false; }
+  } catch (e) { log(`ERROR: claim failed — ${e.message}`); } finally { lock(false); makePlan(); }
 };
 
 $("verifyBtn").onclick = async () => {

@@ -28,4 +28,20 @@ ok("Shield blocks over-cap and under-funded payrolls", () => {
 ok("memo fits Stellar's 28-byte text limit", () => {
   assert.ok(jobMemo("A very long task description that goes on and on!!!").length <= 28);
 });
+ok("tiny and fractional budgets allocate whole stroops or reject", () => {
+  const routed = routeTask("build app research market write content budget");
+  assert.equal(splitBudget(routed, 0.0000001).length, 0);
+  assert.equal(splitBudget(routed, 3.00000001).length, 0);
+  const plan = splitBudget(routed, 0.0000011);
+  assert.equal(plan.length, routed.length);
+  assert.equal(plan.reduce((n, a) => n + Math.round(Number(a.amount) * 1e7), 0), 11);
+  assert.deepEqual(validatePayroll(plan, 0.0000011, 100), []);
+});
+ok("invalid or over-limit budgets rejected", () => {
+  for (const b of [Infinity, NaN, -1, 0, 501]) {
+    const plan = splitBudget(routeTask("build"), b);
+    assert.equal(plan.length, 0);
+    assert.ok(validatePayroll(plan, b).length > 0);
+  }
+});
 console.log(`\n${n} tests passed`);
